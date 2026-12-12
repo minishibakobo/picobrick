@@ -41,11 +41,11 @@ lines inside its `MRuby::Build` block.
 
 ```ruby
 # the library line: Picobrick::Server, the Rack handler, and Picobrick::CLI
-conf.gem github: 'bash0C7/picobrick', branch: 'main'
+conf.gem github: 'minishibakobo/picobrick', branch: 'main'
 
 # the PC command line: the library, plus a `picobrick` executable
 # (a POSIX build with the mruby VM only)
-conf.gem github: 'bash0C7/picobrick', branch: 'main', path: 'mrbgems/picobrick-bin'
+conf.gem github: 'minishibakobo/picobrick', branch: 'main', path: 'mrbgems/picobrick-bin'
 ```
 
 A build config for the `picobrick` command on a PC:
@@ -64,7 +64,7 @@ MRuby::Build.new("picobrick") do |conf|
   conf.gembox "mruby-posix"
   conf.gembox "minimum"
   conf.gembox "core"
-  conf.gem github: 'bash0C7/picobrick', branch: 'main', path: 'mrbgems/picobrick-bin'
+  conf.gem github: 'minishibakobo/picobrick', branch: 'main', path: 'mrbgems/picobrick-bin'
 end
 ```
 
@@ -76,7 +76,7 @@ mrbc  picobrick  picoruby
 ```
 
 The gem's name is `picoruby-picobrick`: another gem depends on it with
-`spec.add_dependency "picoruby-picobrick", github: "bash0C7/picobrick", branch: "main"`.
+`spec.add_dependency "picoruby-picobrick", github: "minishibakobo/picobrick", branch: "main"`.
 
 ## Usage
 
