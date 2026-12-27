@@ -62,7 +62,7 @@ class PicobrickResponseTest < Picotest::Test
     assert(socket.written.end_with?("\r\n\r\n"))
   end
 
-  # 実機で起きた「文字数<bytesizeのバイナリで書き込みが進まなくなる」の再発検査
+  # 文字数がbytesizeより小さいバイナリでも、書き込みは進む
   def test_binary_body_is_cut_by_bytes_and_fully_written
     body = "\xE3\x81\x82\xFF\xFEabc"
     socket = ScriptedSocket.new([2, 1, 3])

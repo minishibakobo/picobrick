@@ -1,11 +1,16 @@
 class PicobrickCLITest < Picotest::Test
   PORT = 18_897
-  DIR = "/tmp"
+  DIR = ENV["TMPDIR"] || "/tmp"
 
   def write(name, source)
     path = "#{DIR}/#{name}"
     File.open(path, "w") { |f| f.write(source) }
     path
+  end
+
+  # The Task of a server that still runs keeps the VM from ending
+  def teardown
+    Rackup::Handler::Picobrick.shutdown
   end
 
   def test_version
@@ -46,7 +51,6 @@ class PicobrickCLITest < Picotest::Test
     socket.write("GET /ok HTTP/1.1\r\nConnection: close\r\n\r\n")
     response = socket.read
     socket.close
-    Rackup::Handler::Picobrick.shutdown
     assert(response.start_with?("HTTP/1.1 200 OK\r\n"))
     assert(response.end_with?("\r\n\r\ncli /ok"))
   end
