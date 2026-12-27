@@ -37,15 +37,16 @@ mount table: it calls one app. The Rack handler, which lives in the
 
 picobrick is built into the VM from a build config in your
 [PicoRuby checkout](https://github.com/picoruby/picoruby). Add one of these
-lines inside its `MRuby::Build` block.
+lines inside its `MRuby::Build` block, with the commit of this repository to
+build in place of `<commit>`: PicoRuby does not lock a gem that names none.
 
 ```ruby
 # the library line: Picobrick::Server, the Rack handler, and Picobrick::CLI
-conf.gem github: 'minishibakobo/picobrick', branch: 'main'
+conf.gem github: 'minishibakobo/picobrick', checksum_hash: '<commit>'
 
 # the PC command line: the library, plus a `picobrick` executable
 # (a POSIX build with the mruby VM only)
-conf.gem github: 'minishibakobo/picobrick', branch: 'main', path: 'mrbgems/picobrick-bin'
+conf.gem github: 'minishibakobo/picobrick', path: 'mrbgems/picobrick-bin', checksum_hash: '<commit>'
 ```
 
 A build config for the `picobrick` command on a PC:
@@ -64,7 +65,7 @@ MRuby::Build.new("picobrick") do |conf|
   conf.gembox "mruby-posix"
   conf.gembox "minimum"
   conf.gembox "core"
-  conf.gem github: 'minishibakobo/picobrick', branch: 'main', path: 'mrbgems/picobrick-bin'
+  conf.gem github: 'minishibakobo/picobrick', path: 'mrbgems/picobrick-bin', checksum_hash: '<commit>'
 end
 ```
 
@@ -76,7 +77,7 @@ mrbc  picobrick  picoruby
 ```
 
 The gem's name is `picoruby-picobrick`: another gem depends on it with
-`spec.add_dependency "picoruby-picobrick", github: "minishibakobo/picobrick", branch: "main"`.
+`spec.add_dependency "picoruby-picobrick", github: "minishibakobo/picobrick", checksum_hash: "<commit>"`.
 
 ## Usage
 
@@ -221,7 +222,7 @@ stops it from another Task. Without `Host:` and `Port:`, it listens on
 
 For Sinatra, [picoruby-sinatra-covers](https://github.com/udzura/picoruby-sinatra-covers)
 brings `Sinatra::Base` to PicoRuby, and
-[picoruby-sinatra-self-hosted-server](https://github.com/bash0C7/picoruby-sinatra-self-hosted-server)
+[picoruby-sinatra-self-hosted-server](https://github.com/minishibakobo/picoruby-sinatra-self-hosted-server)
 makes `App.run!` start picobrick.
 
 ### On FemtoRuby
@@ -283,20 +284,24 @@ upgrades.
 A request with a malformed request line or HTTP version gets 400, and an
 app that raises gets 500.
 
-## Testing
+## Development
 
-For development of picobrick itself:
+The tests need git, a C compiler, OpenSSL and the CRuby in `.ruby-version`.
 
 ```
-rake test
+rake test             # on PicoRuby and FemtoRuby, side by side
+rake test:picoruby    # on one of them
 ```
 
-Clones PicoRuby's master into `vendor/` on the first run, builds it with
-`test/build_config.rb` (mruby VM) and `test/femtoruby_build_config.rb`
-(FemtoRuby), and runs `test/` on each with
-[picoruby-picotest](https://github.com/picoruby/picoruby/tree/master/mrbgems/picoruby-picotest).
-`rake test:picoruby` and `rake test:femtoruby` run one of them. `rake clean`
-removes `vendor/`.
+[picorake](https://github.com/minishibakobo/picorake) runs the same tasks. The first run fetches PicoRuby at the
+commit in `test/run.rb` into `vendor/` and builds it with `test/build_config.rb`
+(mruby VM) and `test/femtoruby_build_config.rb` (FemtoRuby). A VM is built again
+when the content of the gem, its build config, the PicoRuby commit, the compiler
+or the CRuby version changes. The tests of a server that answers beside other
+Tasks are skipped on FemtoRuby, which cannot run them.
+
+`bundle install` and `rake lint` check the code that CRuby runs with RuboCop's
+Lint.
 
 ## License
 

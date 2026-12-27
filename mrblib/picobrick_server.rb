@@ -1,8 +1,7 @@
 # Picobrick::Server。acceptを1つのTaskで回し、接続ごとに処理Taskを立てる。
 #
-# 旧app/admin/backend/http_server.rbは1接続ずつ順に処理していたので、
-# keep-aliveで接続を握るとブラウザの並行接続が飢えた(head-of-line blocking)。
-# ここでは接続ごとにTaskが立ち、読み取りはpicobrick_nonblock_socket.rbで
+# 1接続ずつ順に処理すると、keep-aliveで握られた接続が他の接続を飢えさせる
+# (head-of-line blocking)。接続ごとにTaskを立て、読み取りはpicobrick_nonblock_socket.rbで
 # Taskに譲りながら待つので、1本が黙っていても他の接続は進む。
 #
 # picorubyのbinaryではmainのscript自体が1つのTaskで、`start`はaccept loopを
@@ -84,7 +83,7 @@ module Picobrick
 
     # 1本の接続を、keep-aliveのあいだ繰り返し処理する。1接続の異常は
     # その接続だけを閉じて終わらせ、サーバー全体は道連れにしない
-    # (StandardErrorまで拾う。旧HttpServer#startと同じ境界)。
+    # (StandardErrorまで拾う)。
     def serve(client)
       count = 0
       while running?

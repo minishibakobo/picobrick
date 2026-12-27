@@ -1,62 +1,25 @@
-require "fileutils"
-require "rbconfig"
+task default: %w[lint test]
 
-task default: :test
+desc "Run test/ on PicoRuby and FemtoRuby"
+task :test do
+  sh RbConfig.ruby, "test/run.rb", "picoruby", "femtoruby"
+end
 
-VENDOR_DIR = File.join(__dir__, "vendor")
-PICORUBY_DIR = File.join(VENDOR_DIR, "picoruby")
-VMS = {
-  "picoruby" => {
-    config: File.join(__dir__, "test", "build_config.rb"),
-    bin: File.join(PICORUBY_DIR, "build", "picobrick-test", "bin", "picoruby")
-  },
-  "femtoruby" => {
-    config: File.join(__dir__, "test", "femtoruby_build_config.rb"),
-    bin: File.join(PICORUBY_DIR, "build", "picobrick-femtoruby-test", "bin", "femtoruby")
-  }
-}
+namespace :test do
+  %w[picoruby femtoruby].each do |vm|
+    desc "Run test/ on #{vm == "picoruby" ? "PicoRuby (the mruby VM)" : "FemtoRuby (the mruby/c VM)"}"
+    task vm do
+      sh RbConfig.ruby, "test/run.rb", vm
+    end
+  end
+end
 
+desc "Check the code that CRuby runs with RuboCop's Lint"
+task :lint do
+  sh "bundle", "exec", "rubocop", "Gemfile", "Rakefile", "mrbgem.rake", "mrbgems/picobrick-bin/mrbgem.rake", "test/run.rb", "test/support", "test/build_config.rb", "test/femtoruby_build_config.rb"
+end
+
+desc "Remove vendor/: the sources and the VMs the tests fetched and built"
 task :clean do
-  FileUtils.rm_rf(VENDOR_DIR)
+  rm_rf "vendor"
 end
-
-task :checkout do
-  unless File.directory?(File.join(PICORUBY_DIR, ".git"))
-    FileUtils.mkdir_p(VENDOR_DIR)
-    system("git", "clone", "--depth", "1", "https://github.com/picoruby/picoruby.git", PICORUBY_DIR, exception: true)
-    Dir.chdir(PICORUBY_DIR) do
-      system("git", "submodule", "update", "--init", "--depth", "1", "--recursive", exception: true)
-    end
-  end
-end
-
-VMS.each do |vm, paths|
-  namespace :build do
-    task vm => :checkout do
-      Dir.chdir(PICORUBY_DIR) do
-        system({ "MRUBY_CONFIG" => paths[:config] }, "rake", "all", exception: true)
-      end
-    end
-  end
-
-  namespace :test do
-    task vm => "build:#{vm}" do
-      picotest_lib = File.join(PICORUBY_DIR, "mrbgems", "picoruby-picotest", "mrblib")
-      tmpdir = File.join(PICORUBY_DIR, "build", "picotest-#{vm}")
-      FileUtils.mkdir_p(tmpdir)
-      runner = <<~RUBY
-        $LOAD_PATH.unshift #{picotest_lib.inspect}
-        require "picotest"
-        ENV["RUBY"] = #{paths[:bin].inspect}
-        exit Picotest::Runner.new(#{File.join(__dir__, "test").inspect}, require_name: "picobrick", tmpdir: #{tmpdir.inspect}).run
-      RUBY
-      system(RbConfig.ruby, "-e", runner)
-      abort "#{vm} test failed" unless $?.success?
-    end
-  end
-end
-
-task build: VMS.keys.map { |vm| "build:#{vm}" }
-task test: VMS.keys.map { |vm| "test:#{vm}" }
-
-task clean_test: [:clean, :test]

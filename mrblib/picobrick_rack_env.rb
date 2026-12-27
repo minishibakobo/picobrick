@@ -117,10 +117,8 @@ module Picobrick
       body.close if body.respond_to?(:close)
     end
 
-    # 部品が1つなら、その文字列をそのまま使う(複製しない)。PicoRubyのheapは固定
-    # (picoruby binaryは6.4MB)で、File.readの文字列は4KBずつ継ぎ足して伸ばした確保量を
-    # 抱えたまま(2.17MBのpicoruby.wasmで約3.5MB)になる。これを連結で複製すると、
-    # 連続した空きが足りずNoMemoryErrorになった(管理画面をheadless Chromeで開いて発見)。
+    # 部品が1つなら、その文字列をそのまま使う(複製しない)。estallocのPicoRubyのheapは
+    # 大きさが決まっていて、数MBの文字列の複製は、連続した空きが足りずNoMemoryErrorになる。
     def self.join_body(body)
       return body if body.is_a?(String)
       return body.to_s unless body.respond_to?(:each)

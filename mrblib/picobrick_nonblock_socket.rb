@@ -3,7 +3,7 @@
 # picoruby-socketのPOSIX buildでは`readpartial`がC実装で、データが届くまで
 # OSのrecvでプロセスごと止まる。`BasicSocket#gets`・`#read`はこれを呼ぶので、
 # 1本の接続がrequestを送らずに黙っているだけで、他の接続を扱うTaskまで
-# 止まってしまう(旧HttpServerでkeep-aliveを撤回したhead-of-line blocking)。
+# 止まってしまう(head-of-line blocking)。
 #
 # `read_nonblock`の性質: データが無ければnil、相手が閉じていればEOFError。
 # nilのあいだは短くsleepしてTaskを譲る(`Task.pass`だけだと、他に動くTaskが
